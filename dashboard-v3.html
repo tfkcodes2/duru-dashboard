@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Takwimu za Kanda ya Kati</title>
+    <style>
+        * { box-sizing: border-box; }
+        :root {
+            color-scheme: light;
+            --teal: #006570;
+            --ink: #183238;
+            --muted: #647478;
+            --border: #e0e7e9;
+        }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f5f7f8; color: var(--ink); }
+        header { background: var(--teal); color: white; padding: 22px 28px; }
+        header h1 { font-size: 23px; margin: 0 0 6px; }
+        header p { font-size: 13px; opacity: .85; margin: 0; }
+        nav { display: flex; background: white; padding: 0 24px; border-bottom: 1px solid #dce4e7; }
+        nav button { padding: 18px 20px; border: none; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; }
+        nav button.active { color: var(--teal); border-bottom-color: var(--teal); }
+        .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 16px 24px; background: white; }
+        .filter { display: flex; align-items: center; gap: 12px; }
+        select { background: #f4f9fa; border: 1px solid #b8cdd0; color: var(--teal); border-radius: 8px; padding: 11px 16px; font-size: 14px; cursor: pointer; max-width: 100%; }
+        .status { color: var(--muted); font-size: 12px; white-space: nowrap; }
+        button, select, summary { font-family: inherit; }
+        button:focus-visible, select:focus-visible, summary:focus-visible, svg g[tabindex]:focus-visible { outline: 2px solid #006570; outline-offset: 4px; }
+        .dashboard-container { margin: 12px; background: white; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .main-content { padding: 24px; max-width: 1500px; margin: 0 auto; }
+        .overview { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin: 0 0 15px; }
+        .overview h2 { font-size: 21px; line-height: 1.3; margin: 0 0 5px; }
+        .availability { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.5; }
+        .refresh { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #b8cdd0; background: #fff; color: var(--teal); padding: 9px 12px; border-radius: 7px; font-weight: 600; font-size: 13px; cursor: pointer; flex-shrink: 0; }
+        .refresh:hover { background: #eff8f8; }
+        .refresh:disabled { opacity: .5; cursor: wait; }
+        .scorecards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
+        .scorecard { background: #f7f8ff; border: 1px solid #e6e9f1; border-radius: 7px; padding: 19px 15px 21px; min-height: 125px; display: flex; align-items: center; flex-direction: column; justify-content: space-between; text-align: center; }
+        .scorecard h3 { color: #256388; font-size: 14px; font-weight: 700; margin: 0; line-height: 1.4; max-width: 310px; }
+        .scorecard strong { color: #171c1f; font-size: 38px; line-height: 1.3; margin-top: 11px; font-variant-numeric: tabular-nums; }
+        .scorecard:nth-child(2) strong { color: #003823; }
+        .scorecard:nth-child(3) strong { color: #299568; }
+        .cluster-summary { text-align: center; background: #f1f8f3; border: 1px solid #d5e9da; color: #285c38; border-radius: 6px; padding: 11px 12px; font-size: 13px; font-weight: 600; margin: 0 0 16px; line-height: 1.5; }
+        .charts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; align-items: stretch; }
+        .chart-card { min-width: 0; border: 1px solid var(--border); border-radius: 7px; padding: 17px 14px 13px; display: flex; flex-direction: column; background: #fff; }
+        .chart-card h3 { color: #263d40; font-size: 15px; font-weight: 600; line-height: 1.35; text-align: center; margin: 0 5px 12px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+        .chart-scroll { overflow-x: auto; overflow-y: hidden; width: 100%; position: relative; scrollbar-width: thin; }
+        .chart-scroll svg { display: block; margin: 0 auto; overflow: visible; }
+        .chart-scroll svg text { font-family: Arial, sans-serif; fill: #506466; font-size: 11px; }
+        .chart-scroll svg .bar-value { font-size: 10px; fill: #34484a; font-weight: 600; }
+        .chart-scroll svg .axis-title { font-size: 11px; font-weight: 600; }
+        .chart-scroll svg .bar { cursor: default; }
+        .chart-scroll svg .bar:hover .bar-front, .chart-scroll svg .bar:focus .bar-front { stroke: #183238; stroke-width: 1.5; }
+        .legend { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 7px 13px; margin: 8px 6px 2px; min-height: 24px; font-size: 11px; color: #506466; line-height: 1.4; }
+        .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+        .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; border: 1px solid #0001; }
+        .chart-note { color: var(--muted); font-size: 11px; line-height: 1.4; margin: 10px 7px 0; text-align: center; }
+        .chart-data { font-size: 12px; color: var(--teal); margin: auto 0 0; padding-top: 10px; }
+        .chart-data summary { cursor: pointer; width: fit-content; margin-left: auto; }
+        .table-wrap { overflow: auto; max-height: 270px; margin-top: 10px; }
+        table { border-collapse: collapse; color: var(--ink); border: 1px solid var(--border); width: 100%; font-size: 12px; }
+        th, td { text-align: right; white-space: nowrap; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+        th:first-child, td:first-child { text-align: left; white-space: normal; }
+        th { background: #f2f7f8; position: sticky; top: 0; font-weight: 600; }
+        .state { min-height: 390px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 36px 18px; gap: 9px; }
+        .state h3 { font-size: 20px; margin: 5px 0 0; }
+        .state p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; max-width: 430px; }
+        .state .refresh { margin-top: 8px; }
+        .state-icon { width: 48px; height: 48px; border-radius: 50%; background: #eaf3f4; color: var(--teal); display: grid; place-items: center; font-size: 26px; }
+        .spinner { width: 37px; height: 37px; border: 3px solid #cfe2e4; border-top-color: var(--teal); border-radius: 50%; animation: spin .8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .footer { font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; margin: 18px 0 0;}
+
+        .survey-heading { display: flex; flex-direction: column; gap: 5px; margin: 0 0 16px; text-align: center; }
+        .survey-heading h2 { font-size: 20px; line-height: 1.4; margin: 0; padding: 13px 10px; background: #02667e; color: #fff; border-radius: 5px; }
+        .survey-heading p { font-size: 13px; line-height: 1.5; color: #334a52; margin: 0; padding: 5px; background: #f4f9fa; }
+        #surveyPanel .scorecard { background: #fff; border-color: #cfd9dc; min-height: 126px; justify-content: flex-start; }
+        #surveyPanel .scorecard h3 { color: #334a52; font-size: 15px; }
+        #surveyPanel .scorecard strong { color: #02667e; font-size: 36px; }
+        #surveyPanel .growth-values { color: #334a52; font-weight: 700; font-size: 15px; line-height: 1.6; margin: 12px 0 0; }
+        .score-note { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 6px 0 0; }
+        .survey-warning { color: #72520b; background: #fff9e9; border: 1px solid #ecdca8; border-radius: 6px; padding: 11px 14px; font-size: 13px; line-height: 1.5; margin: 0 0 15px; }
+        #surveyCharts .chart-card h3 { text-align: left; justify-content: start; color: #263d40; min-height: 24px; }
+        .chart-wide { grid-column: 1 / -1; }
+        .chart-unavailable { min-height: 270px; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; padding: 18px; background: #f6f9f9; border-radius: 5px; }
+        @media (max-width: 600px) {
+            .survey-heading h2 { font-size: 16px; }
+            #surveyPanel .scorecard { min-height: 82px; }
+            #surveyPanel .scorecard h3 { font-size: 13px; }
+            #surveyPanel .scorecard strong { font-size: 29px; }
+            #surveyPanel .growth-values { font-size: 12px; margin: 0; text-align: right; }
+            #surveyPanel .score-note { grid-column: 1 / -1; margin: 0; }
+        }
+        [hidden] { display: none !important; }
+        @media (max-width: 960px) {
+            .charts { grid-template-columns: 1fr; }
+            .chart-card h3 { min-height: 0; margin-bottom: 14px; }
+        }
+        @media (max-width: 600px) {
+            header { padding: 18px 16px; }
+            header h1 { font-size: 19px; }
+            nav { padding: 0 8px; }
+            nav button { padding: 16px 12px; font-size: 14px; }
+            .toolbar { padding: 12px; flex-wrap: wrap; gap: 10px; }
+            .filter { width: 100%; }
+            select { flex: 1; min-width: 0; }
+            .dashboard-container { margin: 6px; }
+            .main-content { padding: 14px 9px; }
+            .overview { align-items: start; }
+            .overview h2 { font-size: 18px; }
+            .availability { font-size: 12px; }
+            .refresh { padding: 8px; font-size: 12px; }
+            .scorecards { grid-template-columns: 1fr; gap: 8px; }
+            .scorecard { min-height: 80px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; text-align: left; padding: 14px; }
+            .scorecard h3 { font-size: 13px; }
+            .scorecard strong { margin: 0; font-size: 29px; }
+            .chart-card { padding: 14px 8px 10px; }
+            .chart-card h3 { font-size: 14px; }
+            .charts { gap: 10px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Takwimu za Kanda ya Kati</h1>
+    <p>Mfumo wa Taarifa na Takwimu</p>
+</header>
+<nav role="tablist" aria-label="Kurasa">
+    <button id="dashboardTab" class="active" role="tab" aria-selected="true" aria-controls="dashboardPanel">Dashboard</button>
+    <button id="surveyTab" role="tab" aria-selected="false" aria-controls="surveyPanel">Bi-Annual Survey</button>
+</nav>
+<div class="toolbar">
+    <div class="filter" id="filterContainer">
+        <label for="duruFilter">Chagua Duru:</label>
+        <select id="duruFilter" aria-label="Chagua Duru"></select>
+    </div>
+    <div class="filter" id="surveyFilterContainer" hidden>
+        <label for="surveyFilter">Chagua Kipindi:</label>
+        <select id="surveyFilter" aria-label="Chagua Kipindi"></select>
+    </div>
+    <span class="status">Taarifa za kutazama tu</span>
+</div>
+<main class="dashboard-container">
+    <section id="dashboardPanel" role="tabpanel" aria-labelledby="dashboardTab" class="main-content">
+        <div class="overview">
+            <div>
+                <h2 id="periodTitle">Duru Zote (Jumla)</h2>
+                <p id="availability" class="availability" aria-live="polite"></p>
+            </div>
+            <button class="refresh" id="refreshButton" type="button">↻ Sasisha</button>
+        </div>
+        <div class="state" id="state" role="status" aria-live="polite"></div>
+        <div id="dashboardData" hidden>
+            <div class="scorecards">
+                <article class="scorecard">
+                    <h3>Ushiriki kwenye Shughuli za Ujenzi wa Jamii</h3>
+                    <strong id="totalParticipants">—</strong>
+                </article>
+                <article class="scorecard">
+                    <h3>Idadi ya Wabaha'i Wanaoshiriki kwenye Shughuli za Msingi</h3>
+                    <strong id="bahaiParticipants">—</strong>
+                </article>
+                <article class="scorecard">
+                    <h3>Asilimia ya Wabaha'i Wanaoshiriki (%)</h3>
+                    <strong id="percentage">—</strong>
+                </article>
+            </div>
+            <p id="clusterSummary" class="cluster-summary" hidden></p>
+            <div id="charts" class="charts"></div>
+            <p class="footer">Chanzo: Takwimu za Kanda ya Kati · <span id="generatedAt"></span></p>
+        </div>
+    </section>
+    <section id="surveyPanel" role="tabpanel" aria-labelledby="surveyTab" class="main-content" hidden>
+        <div class="survey-heading">
+            <h2>Dashboard ya Takwimu — Bi-Annual Survey</h2>
+            <p>Kanda ya Kati — Tanzania | Fomu A1 &amp; B1</p>
+        </div>
+        <div class="overview">
+            <div>
+                <h2 id="surveyPeriodTitle">Vipindi Vyote (Jumla)</h2>
+                <p id="surveyAvailability" class="availability" aria-live="polite"></p>
+            </div>
+            <button class="refresh" id="surveyRefreshButton" type="button">↻ Sasisha</button>
+        </div>
+        <div class="state" id="surveyState" role="status" aria-live="polite"></div>
+        <div id="surveyData" hidden>
+            <p id="surveyWarning" class="survey-warning" hidden></p>
+            <div class="scorecards">
+                <article class="scorecard">
+                    <h3>Jumla ya Klasta</h3>
+                    <strong id="surveyClusters">—</strong>
+                </article>
+                <article class="scorecard">
+                    <h3>Klasta zenye Mpango wa Ukuaji</h3>
+                    <p class="growth-values"><span id="surveyGrowthFirst">—</span><br><span id="surveyGrowthSecond">—</span></p>
+                </article>
+                <article class="scorecard">
+                    <h3>Washiriki wa Shughuli za Msingi</h3>
+                    <strong id="surveyParticipants">—</strong>
+                </article>
+                <article class="scorecard">
+                    <h3>Mapainia wa Ndani</h3>
+                    <strong id="surveyPioneers">—</strong>
+                    <p class="score-note" id="surveyPioneerNote" hidden>Fomu B1: takwimu hazijagawanywa kwa kipindi.</p>
+                </article>
+                <article class="scorecard">
+                    <h3>Miradi ya kijamii na kiuchumi</h3>
+                    <strong id="surveyProjects">—</strong>
+                </article>
+                <article class="scorecard">
+                    <h3>Waumini wapya</h3>
+                    <strong id="surveyNewBelievers">—</strong>
+                </article>
+            </div>
+            <div id="surveyCharts" class="charts"></div>
+            <p class="footer">Chanzo: Takwimu za Kanda ya Kati · <span id="surveyGeneratedAt"></span></p>
+        </div>
+    </section>
+</main>
+
+<script>
+"use strict";
+
+// The public read-only Apps Script API. No spreadsheet credentials or editing permissions are used.
+const API_URL = "https://script.google.com/macros/s/AKfycbwWzLSd54x0ZbZVF20wYfSL7BGzVwR9aaCXSCfVzW2j_ER2WK7jrSNZ1Zqh0ubI6pHb/exec";
+const ALL = "Duru Zote (Jumla)";
+const YEARS = Array.from({length: 10}, (_, i) => 2026+i);
+const DEFAULT_FILTERS = [ALL, ...YEARS.flatMap(year => [1,2,3,4].map(n => `Duru ${n} (${year})`))];
+const SURVEY_ALL = "Vipindi Vyote (Jumla)";
+const SURVEY_FILTERS = [SURVEY_ALL, ...YEARS.flatMap(year => ["Aprili","Oktoba"].map(month => `${month} ${year}`))];
+const CONFIG = {
+    dashboard: {filter:"duruFilter", filterContainer:"filterContainer", all:ALL, panel:"dashboardPanel", refresh:"refreshButton", title:"periodTitle", availability:"availability", state:"state", data:"dashboardData", action:"dashboard"},
+    survey: {filter:"surveyFilter", filterContainer:"surveyFilterContainer", all:SURVEY_ALL, panel:"surveyPanel", refresh:"surveyRefreshButton", title:"surveyPeriodTitle", availability:"surveyAvailability", state:"surveyState", data:"surveyData", action:"survey"}
+};
+const $ = id => document.getElementById(id);
+const formatter = new Intl.NumberFormat("en-TZ", {maximumFractionDigits: 1});
+const number = value => typeof value === "number" && Number.isFinite(value) ? value : null;
+const fmt = value => number(value) === null ? "—" : formatter.format(value);
+const whole = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const series = (label, color, data) => ({label, color, data});
+const courseColors = ["#81c684","#006970","#e8c36a","#256388","#8d6bb1","#b96848","#466f47","#53a4a6","#788cb9","#a5a54d"];
+let activeRequest = null;
+let requestSequence = 0;
+let loadedPeriod = null;
+let activeTab = "dashboard";
+let resizeObserver = null;
+let activeChartDraws = [];
+
+function make(tag, className, content) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (content !== undefined) el.textContent = content;
+    return el;
+}
+
+function populateFilters(filters, selected = ALL, tab = "dashboard") {
+    const list = Array.from(new Set(filters.filter(x => typeof x === "string" && x.trim())));
+    const all = CONFIG[tab].all;
+    if (!list.includes(all)) list.unshift(all);
+    if (!list.includes(selected)) list.push(selected);
+    const select = $(CONFIG[tab].filter);
+    select.replaceChildren();
+    const groups = new Map();
+    for (const name of list) {
+        const option = make("option", "", name);
+        option.value = name;
+        const year = name.match(/(?:\(| )(\d{4})\)?$/)?.[1];
+        if (!year) select.append(option);
+        else {
+            if (!groups.has(year)) {
+                const group = document.createElement("optgroup");
+                group.label = year;
+                groups.set(year, group);
+                select.append(group);
+            }
+            groups.get(year).append(option);
+        }
+    }
+    select.value = selected;
+}
+
+function clearCharts() {
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+    activeChartDraws = [];
+    $("charts").replaceChildren();
+    $("dashboardData").hidden = true;
+    $("surveyCharts").replaceChildren();
+    $("surveyData").hidden = true;
+}
+
+function setState(kind, title, description, tab = activeTab) {
+    const state = $(CONFIG[tab].state);
+    state.replaceChildren();
+    state.hidden = false;
+    state.append(make("div", kind === "loading" ? "spinner" : "state-icon", kind === "loading" ? undefined : kind === "error" ? "!" : "—"));
+    state.append(make("h3", "", title), make("p", "", description));
+    if (kind === "error" || kind === "empty") {
+        const retry = make("button", "refresh", kind === "error" ? "Jaribu tena" : "↻ Sasisha");
+        retry.type = "button";
+        retry.addEventListener("click", () => loadTab(tab));
+        state.append(retry);
+    }
+}
+
+function updateAvailability(d) {
+    const a = d.availability || {};
+    if (d.filter.isTotal && whole(a.reportedPeriods) && whole(a.totalPeriods)) {
+        $("availability").textContent = `Maduru yenye takwimu: ${a.reportedPeriods} kati ya ${a.totalPeriods} · ${a.unreportedPeriods} bado`;
+    } else {
+        $("availability").textContent = d.hasData ? "Takwimu za duru iliyochaguliwa" : "Duru hii bado haina takwimu";
+    }
+}
+
+function updateSurveyAvailability(d) {
+    const a = d.availability || {};
+    $("surveyAvailability").textContent = d.filter.isTotal
+        ? `Vipindi vyenye thamani isiyo sifuri: ${fmt(a.periodsWithNonzeroValues)} kati ya ${fmt(a.totalPeriods)}`
+        : a.hasNonzeroValues
+            ? "Takwimu za kipindi kilichochaguliwa"
+            : "Hakuna thamani isiyo sifuri";
+}
+
+async function loadTab(tab) {
+    if (activeTab !== tab) return;
+    const c = CONFIG[tab];
+    const selected = $(c.filter).value;
+    const id = ++requestSequence;
+    activeRequest?.abort();
+    const controller = new AbortController();
+    activeRequest = controller;
+    let timedOut = false;
+    const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 30000);
+    loadedPeriod = null;
+    clearCharts();
+    $(c.title).textContent = selected;
+    $(c.availability).textContent = "Inapakia takwimu…";
+    $(c.refresh).disabled = true;
+    $(c.panel).setAttribute("aria-busy", "true");
+    setState("loading", "Inapakia takwimu", "Tafadhali subiri…", tab);
+    try {
+        const url = new URL(API_URL);
+        url.searchParams.set("action", c.action);
+        url.searchParams.set("period", selected);
+        const response = await fetch(url, {method:"GET",cache:"no-store",signal:controller.signal,credentials:"omit"});
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const d = await response.json();
+        if (id !== requestSequence || activeTab !== tab) return;
+        if (!d || d.success !== true || d.filter?.period !== selected || typeof d.hasData !== "boolean") {
+            throw new Error("Unexpected dashboard response");
+        }
+        if (Array.isArray(d.filters) && d.filters.length) populateFilters(d.filters,selected,tab);
+        if (tab === "survey") updateSurveyAvailability(d);
+        else updateAvailability(d);
+        if (!d.hasData) {
+            setState("empty","Hakuna takwimu kwa sasa",
+                tab === "survey" ? "Hakuna thamani ya namba katika kipindi hiki." : "Takwimu za duru hii bado hazijawasilishwa.",tab);
+        } else {
+            if (tab === "survey") renderSurvey(d);
+            else renderDashboard(d);
+            $(c.state).hidden = true;
+            $(c.data).hidden = false;
+            activeChartDraws.forEach(draw=>draw());
+        }
+        loadedPeriod = selected;
+    } catch (error) {
+        if (id !== requestSequence || activeTab !== tab) return;
+        if (controller.signal.aborted && !timedOut) return;
+        clearCharts();
+        $(c.availability).textContent = "Imeshindwa kupakia takwimu";
+        setState("error","Takwimu hazijapakiwa","Tafadhali hakikisha una muunganisho wa intaneti na ujaribu tena.",tab);
+        console.error("Dashboard request:",error);
+    } finally {
+        clearTimeout(timeout);
+        if (id === requestSequence) {
+            $(c.refresh).disabled = false;
+            $(c.panel).setAttribute("aria-busy","false");
+            activeRequest = null;
+        }
+    }
+}
+
+function loadDashboard() { return loadTab("dashboard"); }
+function loadSurvey() { return loadTab("survey"); }
+
+function openTab(tab) {
+    if (activeTab === tab && (activeRequest || loadedPeriod === $(CONFIG[tab].filter).value)) return;
+    activeTab = tab;
+    for (const name of ["dashboard","survey"]) {
+        const c = CONFIG[name];
+        const active = name === tab;
+        const button = $(name+"Tab");
+        if (active) button.classList.add("active");
+        else button.classList.remove("active");
+        button.setAttribute("aria-selected",String(active));
+        $(c.filterContainer).hidden = !active;
+        $(c.panel).hidden = !active;
+        if (!active) {
+            $(c.panel).setAttribute("aria-busy","false");
+            $(c.refresh).disabled = false;
+        }
+    }
+    return loadTab(tab);
+}
+
+function openDashboard() { return openTab("dashboard"); }
+function openSurvey() { return openTab("survey"); }
+
+// Preserve original chart definitions; unreported periods are omitted from plots, not treated
+// as zeros. The API already provides the scorecards and aggregate category values.
+function chartModels(d) {
+    const c = d.charts;
+    const keys = ["clusterMovement","workforce","indicatorGroup1","indicatorGroup2","participationBreakdown","activities","institutions","newMembers"];
+    if (!c || keys.some(key => !Array.isArray(c[key]))) throw new Error("Missing chart datasets");
+    if (!Array.isArray(d.availability?.periods)) throw new Error("Missing reporting metadata");
+    const reported = new Set(d.availability.periods.filter(x => x.hasData === true).map(x => x.period));
+    if (!reported.size) throw new Error("Missing reported periods");
+    const periods = rows => rows.filter(row => reported.has(row.period));
+    const cluster = periods(c.clusterMovement);
+    const activity = periods(c.activities);
+    const members = periods(c.newMembers);
+    const course = (rows, title) => {
+        const list = [...reported];
+        return {title, labels: rows.map(row => row.code), xTitle: "Vitabu vya taasisi", yTitle: "Idadi ya Waliosoma", stacked: true, compact: true,
+            datasets: list.map((p,i) => series(p,courseColors[i % courseColors.length],rows.map(row => number(row.values.find(v => v.period === p)?.value))))};
+    };
+    const models = [
+        {title:"Mjongeo wa klasta", labels:cluster.map(x=>x.period), xTitle:"Duru", yTitle:"Idadi ya Klasta", datasets:[
+            series("Klasta zilizofunguliwa","#c7e6c9",cluster.map(x=>x.opened)),
+            series("Hatua ya 1 ya ukuaji","#81c784",cluster.map(x=>x.h1)),
+            series("Hatua ya 2 ya ukuaji","#388e3c",cluster.map(x=>x.h2)),
+            series("Hatua ya 3 ya ukuaji","#1a5e20",cluster.map(x=>x.h3))]},
+        {title:"Tafakari za nguvu kazi", labels:c.workforce.map(x=>x.category), xTitle:"Aina ya Tafakari", yTitle:"Idadi", datasets:[
+            series("Idadi ya Vikao","#4285f4",c.workforce.map(x=>x.value1)),
+            series("Washiriki","#ea4335",c.workforce.map(x=>x.value2))]},
+        course(c.indicatorGroup1,"Mlolongo mkuu wa kozi za taasisi waliosoma 1-7"),
+        course(c.indicatorGroup2,"Mlolongo mkuu wa kozi za taasisi waliosoma 8-14"),
+        {title:"Ushiriki kwenye Shughuli za Ujenzi wa Jamii", labels:c.participationBreakdown.map(x=>x.category), xTitle:"Aina ya Shughuli", yTitle:"Idadi ya Washiriki", datasets:[
+            series("Wabaha'i","#256388",c.participationBreakdown.map(x=>x.bahai)),
+            series("Marafiki wa imani","#e8c36a",c.participationBreakdown.map(x=>x.friends))],
+            note:"Mgawanyo wa Wabaha'i na marafiki wa imani ni makadirio kutoka kwenye uwiano wa jumla uliotolewa na API."},
+        {title:"Shughuli za Ujenzi wa Jamii", labels:activity.map(x=>x.period), xTitle:"Duru", yTitle:"Idadi ya Shughuli", datasets:[
+            series("Vikundi vya mafunzo","#006970",activity.map(x=>x.activity1)),
+            series("Madarasa ya watoto","#299d8f",activity.map(x=>x.activity2)),
+            series("Vikundi vya vijana chipukizi","#e8c36a",activity.map(x=>x.activity3)),
+            series("Mikutano ya Ibada","#254553",activity.map(x=>x.activity4))]},
+        {title:"Mabaraza ya Kiroho ya Mahali na Kamati ya Kufundisha ya Eneo", labels:c.institutions.map(x=>x.category), xTitle:"Asasi na mawakala", yTitle:"Idadi", datasets:[
+            series("Idadi","#006970",c.institutions.map(x=>x.value))]},
+        {title:"Mwenendo wa Wabaha'i Wapya kwa Duru", labels:members.map(x=>x.period), xTitle:"Duru", yTitle:"Idadi ya Wabaha'i Wapya", datasets:[
+            series("Wabaha'i Wapya (Waliojiunga na Imani)","#1d8e3d",members.map(x=>x.value))]}
+    ];
+    return {models, cluster};
+}
+
+function renderDashboard(d) {
+    const s = d.scorecards;
+    if (!s || !["totalParticipants","bahaiParticipants","percentage"].every(key => Object.prototype.hasOwnProperty.call(s,key))) throw new Error("Missing scorecards");
+    const {models, cluster} = chartModels(d);
+    $("totalParticipants").textContent = fmt(s.totalParticipants);
+    $("bahaiParticipants").textContent = fmt(s.bahaiParticipants);
+    $("percentage").textContent = number(s.percentage) === null ? "—" : fmt(s.percentage) + "%";
+    const latest = cluster.at(-1);
+    const summary = $("clusterSummary");
+    summary.hidden = !latest || !["opened","h1","h2","h3"].every(k => whole(latest[k]));
+    if (!summary.hidden) {
+        const total = latest.opened + latest.h1 + latest.h2 + latest.h3;
+        summary.textContent = `Mjongeo wa Klasta: Klasta ${fmt(total)} | H3: ${fmt(latest.h3)} | H2: ${fmt(latest.h2)} | H1: ${fmt(latest.h1)} | Zilizofunguliwa: ${fmt(latest.opened)}` + (d.filter.isTotal ? ` · ${latest.period}` : "");
+    }
+    const generated = new Date(d.generatedAt);
+    $("generatedAt").textContent = Number.isNaN(generated.getTime()) ? "Takwimu kutoka kwenye API" :
+        "Imesasishwa " + new Intl.DateTimeFormat("sw-TZ", {dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Dar_es_Salaam"}).format(generated);
+    resizeObserver = new ResizeObserver(entries => {
+        for (const entry of entries) entry.target.redrawChart?.();
+    });
+    models.forEach((model, index) => addChart(model,index));
+}
+
+// Original Survey chart mappings. Duplicate native charts occupying the same
+// position are represented once. Values come exclusively from the aggregate API.
+function surveyChartModels(d) {
+    const c = d.charts;
+    const keys = ["ruhi1to7","communityActivities","ruhi8to14","clusterMovement","childrenJuniorYouth","intensiveCourses","newRegistrations"];
+    if (!c || keys.some(key=>!Array.isArray(c[key]))) throw new Error("Missing survey datasets");
+    const teal="#02667e", orange="#e89624", green="#3fbf8b", slate="#334a52";
+    const single=(rows,title,xTitle,yTitle,color,extra={})=>({
+        title,labels:rows.map(x=>x.category),xTitle,yTitle,legend:false,
+        datasets:[series(yTitle,color,rows.map(x=>x.value))],...extra
+    });
+    const models = [
+        single(c.ruhi1to7,"Kozi za Taasisi (Ruhi 1–7)","Vitabu vya taasisi","Idadi ya Washiriki",teal,{compact:true}),
+        {title:"Shughuli za Ujenzi wa Jamii",labels:c.communityActivities.map(x=>x.category),xTitle:"Aina ya Shughuli",yTitle:"Idadi",datasets:[
+            series("Idadi ya Shughuli",orange,c.communityActivities.map(x=>x.activities)),
+            series("Jumla ya Washiriki",teal,c.communityActivities.map(x=>x.participants)),
+            series("Marafiki wa imani",green,c.communityActivities.map(x=>x.friends))]},
+        single(c.ruhi8to14,"Kozi za Taasisi (Ruhi 8–14)","Vitabu vya taasisi","Idadi ya Washiriki",teal,{compact:true,wide:true}),
+        single(c.clusterMovement,"Mjongeo wa Klasta","Hatua ya Ukuaji","Idadi ya Klasta",slate),
+        single(c.childrenJuniorYouth,"Klasta zenye Madarasa ya Watoto & Vijana Chipukizi","Shughuli za Jamii","Idadi ya Klasta",teal),
+        single(c.intensiveCourses,"Kozi za Kuchapuza / Kambi / Matamasha ya watoto","Kundi rika","Idadi ya Washiriki",orange),
+        single(c.newRegistrations,"Waumini wapya","Kundi","Idadi ya Waliojiunga",green)
+    ];
+    if (Array.isArray(c.pioneers)) {
+        models.push({title:"Fomu B1 — Mjongeo wa Mapainia",labels:c.pioneers.map(x=>x.category),xTitle:"Aina ya Mapainia",yTitle:"Idadi ya Mapainia",datasets:[
+            series("Wanaume (M)",teal,c.pioneers.map(x=>x.male)),
+            series("Wanawake (F)",orange,c.pioneers.map(x=>x.female))]});
+    } else {
+        models.push({title:"Fomu B1 — Mjongeo wa Mapainia",unavailable:true,
+            note:"Fomu B1: takwimu hazijagawanywa kwa kipindi. Chagua Vipindi Vyote (Jumla) ili kuona takwimu za jumla."});
+    }
+    return models;
+}
+
+function renderSurvey(d) {
+    const s = d.scorecards;
+    if (!s || !["totalClusters","totalParticipants","localPioneers","socialEconomicProjects","newBelievers"].every(k=>Object.prototype.hasOwnProperty.call(s,k))
+        || !s.growthPlan) throw new Error("Missing Survey scorecards");
+    const models = surveyChartModels(d);
+    $("surveyClusters").textContent = fmt(s.totalClusters);
+    $("surveyParticipants").textContent = fmt(s.totalParticipants);
+    $("surveyGrowthFirst").textContent = `Zilizofunguliwa: ${fmt(s.growthPlan.opened)} | Hatua ya I: ${fmt(s.growthPlan.stage1)}`;
+    $("surveyGrowthSecond").textContent = `Hatua ya II: ${fmt(s.growthPlan.stage2)} | Hatua ya III: ${fmt(s.growthPlan.stage3)}`;
+    $("surveyPioneers").textContent = fmt(s.localPioneers);
+    $("surveyPioneerNote").hidden = d.pioneersAvailability?.valuesShown === true;
+    $("surveyProjects").textContent = fmt(s.socialEconomicProjects);
+    $("surveyNewBelievers").textContent = fmt(s.newBelievers);
+    const warning = $("surveyWarning");
+    warning.hidden = d.availability?.hasNonzeroValues === true;
+    warning.textContent = warning.hidden ? "" : "Hakuna thamani isiyo sifuri katika kipindi hiki. Sifuri inaweza kuwa takwimu halisi au nafasi ambayo bado haijajazwa.";
+    const generated = new Date(d.generatedAt);
+    $("surveyGeneratedAt").textContent = Number.isNaN(generated.getTime()) ? "Takwimu kutoka kwenye API" :
+        "Imesasishwa " + new Intl.DateTimeFormat("sw-TZ",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Dar_es_Salaam"}).format(generated);
+    resizeObserver = new ResizeObserver(entries=>{
+        for (const entry of entries) entry.target.redrawChart?.();
+    });
+    models.forEach((model,index)=>addChart(model,index,"surveyCharts"));
+}
+
+// Self-contained vector bar charts: no external chart library required.
+// Every bar's true value is available on hover/focus and in the expandable table.
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs = {}, content) {
+    const el = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+    if (content !== undefined) el.textContent = content;
+    return el;
+}
+
+function wrapLabel(text, maxChars) {
+    const words = String(text).split(/\s+/);
+    const lines = [];
+    let line = "";
+    for (const word of words) {
+        if (line && (line+" "+word).length > maxChars) { lines.push(line); line = word; }
+        else line += (line ? " " : "") + word;
+    }
+    if (line) lines.push(line);
+    return lines;
+}
+
+function axisScale(max) {
+    if (!Number.isFinite(max) || max <= 0) return {max: 4, step: 1};
+    const raw = max / 5;
+    const magnitude = 10 ** Math.floor(Math.log10(raw));
+    const step = Math.max(1, ([1,2,2.5,5,10].find(n=>n*magnitude>=raw) || 10)*magnitude);
+    return {step, max: Math.ceil(max/step)*step};
+}
+
+function drawChart(host, model, index) {
+    const availableWidth = host.clientWidth;
+    if (!availableWidth) return;
+    const {labels, datasets, stacked, compact} = model;
+    const n = labels.length;
+    const count = datasets.length;
+    const minimumGroup = compact ? 24 : count > 2 ? 82 : 84;
+    const width = Math.max(availableWidth, 360, 82+n*minimumGroup);
+    const left = 61, right = 14, top = 16, plotH = 206;
+    const bottom = top+plotH;
+    const plotW = width-left-right;
+    const slot = plotW/Math.max(n,1);
+    const wrapped = labels.map(label=>compact ? [label] : wrapLabel(label,Math.max(12,Math.floor(slot/6.4))));
+    const lines = compact ? 3 : Math.max(1, ...wrapped.map(x=>x.length));
+    const height = bottom + 15 + lines*13 + 28;
+    const svg = svgEl("svg", {width,height,viewBox:`0 0 ${width} ${height}`,role:"group","aria-label":model.title});
+    svg.append(svgEl("title",{},model.title));
+    const totals = labels.map((_,i)=>stacked ? datasets.reduce((sum,s)=>sum+Math.max(0,number(s.data[i]) ?? 0),0) : Math.max(0,...datasets.map(s=>number(s.data[i]) ?? 0)));
+    const scale = axisScale(Math.max(0,...totals));
+    const y = value => bottom - value/scale.max*plotH;
+    for (let tick=0;tick<=scale.max+scale.step/100;tick+=scale.step) {
+        const yy=y(tick);
+        svg.append(svgEl("line",{x1:left,y1:yy,x2:width-right,y2:yy,stroke:tick===0?"#b7c5c7":"#e3e9ea","stroke-width":1}));
+        svg.append(svgEl("text",{x:left-8,y:yy+4,"text-anchor":"end"},fmt(tick)));
+    }
+    svg.append(svgEl("text",{x:15,y:top+plotH/2,transform:`rotate(-90 15 ${top+plotH/2})`,"text-anchor":"middle",class:"axis-title"},model.yTitle));
+    const groupWidth = Math.min(slot*.72, count>1 && !stacked ? count*34 : 48);
+    const barGap = count>1 && !stacked ? 2 : 0;
+    const barWidth = stacked ? Math.max(3,groupWidth) : Math.max(2,(groupWidth-barGap*(count-1))/Math.max(1,count));
+    const showValues = !stacked && n*count<=16 && barWidth>=15;
+    labels.forEach((label,i) => {
+        const center=left+(i+.5)*slot;
+        let sum=0;
+        datasets.forEach((s,j) => {
+            const v=number(s.data[i]);
+            if (v===null || v<0) return;
+            const base=stacked?sum:0;
+            const x=stacked ? center-barWidth/2 : center-groupWidth/2+j*(barWidth+barGap);
+            const yy=y(base+v);
+            const h=y(base)-yy;
+            const g=svgEl("g",{class:"bar",tabindex:0,role:"img","aria-label":`${label}, ${s.label}: ${fmt(v)}`});
+            g.append(svgEl("title",{},`${label} · ${s.label}: ${fmt(v)}`));
+            if (v>0) {
+                g.append(svgEl("rect",{x,y:yy,width:barWidth,height:h,fill:s.color,"class":"bar-front"}));
+                if (!stacked && barWidth>8) {
+                    const depth=Math.min(4,barWidth*.17);
+                    g.append(svgEl("polygon",{points:`${x+barWidth},${yy} ${x+barWidth+depth},${yy-depth} ${x+barWidth+depth},${yy+h-depth} ${x+barWidth},${yy+h}`,fill:s.color}));
+                    g.append(svgEl("polygon",{points:`${x+barWidth},${yy} ${x+barWidth+depth},${yy-depth} ${x+barWidth+depth},${yy+h-depth} ${x+barWidth},${yy+h}`,fill:"#000","fill-opacity":.16}));
+                    g.append(svgEl("polygon",{points:`${x},${yy} ${x+depth},${yy-depth} ${x+barWidth+depth},${yy-depth} ${x+barWidth},${yy}`,fill:s.color}));
+                    g.append(svgEl("polygon",{points:`${x},${yy} ${x+depth},${yy-depth} ${x+barWidth+depth},${yy-depth} ${x+barWidth},${yy}`,fill:"#fff","fill-opacity":.25}));
+                }
+            } else {
+                g.append(svgEl("line",{x1:x,x2:x+barWidth,y1:yy-1,y2:yy-1,stroke:s.color,"stroke-width":2}));
+            }
+            if (showValues) g.append(svgEl("text",{x:x+barWidth/2,y:yy-7,"text-anchor":"middle",class:"bar-value"},fmt(v)));
+            svg.append(g);
+            if (stacked) sum += v;
+        });
+        if (compact && slot<51) {
+            svg.append(svgEl("text",{x:center,y:bottom+12,"text-anchor":"end",transform:`rotate(-50 ${center} ${bottom+12})`},label));
+        } else {
+            const text=svgEl("text",{x:center,y:bottom+15,"text-anchor":"middle"});
+            wrapped[i].forEach((line,j)=>text.append(svgEl("tspan",{x:center,dy:j===0?0:13},line)));
+            svg.append(text);
+        }
+    });
+    svg.append(svgEl("text",{x:left+plotW/2,y:height-5,"text-anchor":"middle",class:"axis-title"},model.xTitle));
+    host.replaceChildren(svg);
+}
+
+function addChart(model,index,container="charts") {
+    const card=make("article","chart-card"+(model.wide?" chart-wide":""));
+    const title=make("h3","",model.title);
+    card.append(title);
+    if (model.unavailable) {
+        card.append(make("div","chart-unavailable",model.note));
+        $(container).append(card);
+        return;
+    }
+    const host=make("div","chart-scroll");
+    host.setAttribute("aria-label",model.title);
+    const redraw=()=>drawChart(host,model,index);
+    host.redrawChart=redraw;
+    activeChartDraws.push(redraw);
+    card.append(host);
+    const legend=make("div","legend");
+    model.datasets.forEach(s=>{
+        const item=make("span","legend-item");
+        const swatch=make("span","swatch");
+        swatch.style.backgroundColor=s.color;
+        item.append(swatch,document.createTextNode(s.label));
+        legend.append(item);
+    });
+    if (model.legend !== false) card.append(legend);
+    if(model.note) card.append(make("p","chart-note",model.note));
+    const details=make("details","chart-data");
+    details.append(make("summary","","Angalia takwimu"));
+    const tableWrap=make("div","table-wrap"), table=make("table");
+    const head=document.createElement("thead"), headRow=document.createElement("tr");
+    [model.xTitle,...model.datasets.map(s=>s.label)].forEach(label=>{
+        const th=make("th","",label); th.scope="col"; headRow.append(th);
+    });
+    head.append(headRow);
+    table.append(head);
+    const body=document.createElement("tbody");
+    model.labels.forEach((label,i)=>{
+        const row=document.createElement("tr");
+        const th=make("th","",label); th.scope="row"; row.append(th);
+        model.datasets.forEach(s=>row.append(make("td","",fmt(s.data[i]))));
+        body.append(row);
+    });
+    table.append(body);
+    tableWrap.append(table);
+    details.append(tableWrap);
+    card.append(details);
+    $(container).append(card);
+    resizeObserver.observe(host);
+}
+
+$("dashboardTab").addEventListener("click",openDashboard);
+$("surveyTab").addEventListener("click",openSurvey);
+$("duruFilter").addEventListener("change",loadDashboard);
+$("refreshButton").addEventListener("click",loadDashboard);
+$("surveyFilter").addEventListener("change",loadSurvey);
+$("surveyRefreshButton").addEventListener("click",loadSurvey);
+populateFilters(DEFAULT_FILTERS,ALL,"dashboard");
+populateFilters(SURVEY_FILTERS,SURVEY_ALL,"survey");
+loadDashboard();
+</script>
+</body>
+</html>
