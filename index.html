@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Takwimu za Kanda ya Kati</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7f8;
+            color: #183238;
+        }
+
+        header {
+            background: #006570;
+            color: white;
+            padding: 22px 28px;
+        }
+
+        header h1 {
+            font-size: 23px;
+            margin: 0 0 6px;
+        }
+
+        header p {
+            font-size: 13px;
+            opacity: .85;
+            margin: 0;
+        }
+
+        nav {
+            display: flex;
+            background: white;
+            padding: 0 24px;
+            border-bottom: 1px solid #dce4e7;
+        }
+
+        nav button {
+            padding: 18px 20px;
+            border: none;
+            border-bottom: 3px solid transparent;
+            background: transparent;
+            color: #647478;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        nav button.active {
+            color: #006570;
+            border-bottom-color: #006570;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 16px 24px;
+            background: white;
+        }
+
+        .filter {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        select {
+            background: #f4f9fa;
+            border: 1px solid #b8cdd0;
+            color: #006570;
+            border-radius: 8px;
+            padding: 11px 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .status {
+            color: #647478;
+            font-size: 12px;
+        }
+
+        .dashboard-container {
+            margin: 12px;
+            background: white;
+            border: 1px solid #e0e7e9;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        iframe {
+            display: block;
+            width: 100%;
+            height: calc(100dvh - 220px);
+            min-height: 500px;
+            border: none;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 18px 16px;
+            }
+
+            header h1 {
+                font-size: 19px;
+            }
+
+            nav {
+                padding: 0 8px;
+            }
+
+            nav button {
+                padding: 16px 12px;
+                font-size: 14px;
+            }
+
+            .toolbar {
+                padding: 12px;
+                flex-wrap: wrap;
+            }
+
+            .filter {
+                width: 100%;
+            }
+
+            select {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .dashboard-container {
+                margin: 6px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Takwimu za Kanda ya Kati</h1>
+    <p>Mfumo wa Taarifa na Takwimu</p>
+</header>
+
+<nav>
+    <button id="dashboardTab"
+            class="active"
+            onclick="openDashboard()">
+        Dashboard
+    </button>
+
+    <button id="surveyTab"
+            onclick="openSurvey()">
+        Bi-Annual Survey
+    </button>
+</nav>
+
+<div class="toolbar">
+    <div class="filter" id="filterContainer">
+        <label for="duruFilter">
+            Chagua Duru:
+        </label>
+
+        <select id="duruFilter"
+                onchange="openDashboard()">
+            <option value="all">
+                Duru Zote (Jumla)
+            </option>
+            <option value="1">
+                Duru 1 (2026)
+            </option>
+            <option value="2">
+                Duru 2 (2026)
+            </option>
+            <option value="3">
+                Duru 3 (2026)
+            </option>
+            <option value="4">
+                Duru 4 (2026)
+            </option>
+        </select>
+    </div>
+
+    <span class="status">
+        Taarifa za kutazama tu
+    </span>
+</div>
+
+<main class="dashboard-container">
+    <iframe id="dashboardFrame"
+            title="Dashboard ya Takwimu"
+            allowfullscreen>
+    </iframe>
+</main>
+
+<script>
+    const BASE_URL =
+        "https://docs.google.com/spreadsheets/d/e/" +
+        "2PACX-1vTASJCng2oS3rBLK0j5LPT83TlwCDicYyS4CfYQ2y1ngWEhnG4NIxQDzfglzf1iqgrIJbxCsOShqWPW" +
+        "/pubhtml";
+
+    const SHEETS = {
+        all: "1",
+        "1": "1256515526",
+        "2": "540342479",
+        "3": "845069289",
+        "4": "70235149",
+        survey: "4"
+    };
+
+    function loadSheet(gid) {
+        const url = new URL(BASE_URL);
+
+        url.searchParams.set("gid", gid);
+        url.searchParams.set("single", "true");
+        url.searchParams.set("widget", "false");
+        url.searchParams.set("headers", "false");
+        url.searchParams.set("chrome", "false");
+
+        const frame =
+            document.getElementById("dashboardFrame");
+
+        if (frame.src !== url.toString()) {
+            frame.src = url.toString();
+        }
+    }
+
+    function openDashboard() {
+        document.getElementById("dashboardTab")
+            .classList.add("active");
+
+        document.getElementById("surveyTab")
+            .classList.remove("active");
+
+        document.getElementById("filterContainer")
+            .hidden = false;
+
+        const period =
+            document.getElementById("duruFilter").value;
+
+        loadSheet(SHEETS[period]);
+    }
+
+    function openSurvey() {
+        document.getElementById("dashboardTab")
+            .classList.remove("active");
+
+        document.getElementById("surveyTab")
+            .classList.add("active");
+
+        document.getElementById("filterContainer")
+            .hidden = true;
+
+        loadSheet(SHEETS.survey);
+    }
+
+    openDashboard();
+</script>
+
+</body>
+</html>
